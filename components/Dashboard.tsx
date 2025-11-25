@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+
+import React, { useState, useEffect, useRef } from 'react';
 import { SalesRecord } from '../types';
-import { exportToExcel } from '../services/excelService';
+import { exportToExcel, parseExcelData } from '../services/excelService';
 import { analyzeBuyerProfile } from '../services/geminiService';
-import { Download, Plus, Search, Sparkles, FileText, Car } from 'lucide-react';
+import { Download, Plus, Search, Sparkles, FileText, Car, Upload } from 'lucide-react';
 
 interface DashboardProps {
   onNewEntry: () => void;
@@ -13,6 +14,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNewEntry }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem('sales_records');
@@ -24,6 +26,38 @@ const Dashboard: React.FC<DashboardProps> = ({ onNewEntry }) => {
   const handleExport = () => {
     if (records.length === 0) return alert('沒有資料可導出');
     exportToExcel(records, `Sales_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const newRecords = await parseExcelData(file);
+      if (newRecords.length === 0) {
+        alert('檔案中沒有有效的資料。');
+        return;
+      }
+
+      // Merge with existing records (newest on top)
+      const updatedRecords = [...newRecords, ...records];
+      setRecords(updatedRecords);
+      localStorage.setItem('sales_records', JSON.stringify(updatedRecords));
+      
+      alert(`成功導入 ${newRecords.length} 筆銷售記錄！`);
+      
+      // Reset input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } catch (error) {
+      console.error(error);
+      alert('導入失敗，請確認檔案格式是否正確（建議先導出一個範本）。');
+    }
   };
 
   const handleAnalyze = async () => {
@@ -119,7 +153,21 @@ const Dashboard: React.FC<DashboardProps> = ({ onNewEntry }) => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <div className="flex gap-2 w-full md:w-auto">
+        <div className="flex gap-2 w-full md:w-auto flex-wrap">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleFileChange} 
+            accept=".xlsx, .xls" 
+            className="hidden" 
+          />
+          <button
+            onClick={handleImportClick}
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+          >
+            <Upload size={16} />
+            批量導入
+          </button>
           <button
             onClick={handleExport}
             className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
@@ -170,7 +218,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNewEntry }) => {
                       <div className="text-xs text-gray-500">{record.mobile}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      HK${record.retailPrice.toLocaleString()}
+                      {record.retailPriceCurrency} {record.retailPrice.toLocaleString()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">

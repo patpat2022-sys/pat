@@ -4,6 +4,7 @@ import { SalesRecordFormData, CarCondition, Gender, IDType } from '../types';
 import { INITIAL_FORM_DATA, MOCK_BRANDS } from '../constants';
 import Input from './ui/Input';
 import Select from './ui/Select';
+import PriceInput from './ui/PriceInput';
 import { Save, X, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { generateSalesSummary } from '../services/geminiService';
 
@@ -28,20 +29,15 @@ const SalesForm: React.FC<SalesFormProps> = ({ onSave, onCancel }) => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      // Fix: Explicitly type cast to File[] to prevent 'unknown' type inference in TypeScript
       const files: File[] = Array.from(e.target.files);
       
       // Create preview URLs
       const newPreviews = files.map(file => URL.createObjectURL(file));
       setPreviewImages(prev => [...prev, ...newPreviews]);
       
-      // In a real app, we'd upload to S3/Cloud storage. 
-      // Here we simulate by just storing the mock URL or basic Base64 if small.
-      // For this demo, we just keep the object URLs for current session display
-      // and pretend we stored them.
       setFormData(prev => ({
         ...prev,
-        photos: [...prev.photos, ...newPreviews] // Using Object URLs for demo
+        photos: [...prev.photos, ...newPreviews] 
       }));
     }
   };
@@ -81,7 +77,6 @@ const SalesForm: React.FC<SalesFormProps> = ({ onSave, onCancel }) => {
           <Input label="所屬公司 (葡文)" name="companyPt" value={formData.companyPt} onChange={handleChange} placeholder="ABC Motors Lda." />
           <Input label="單號" name="orderNumber" value={formData.orderNumber} onChange={handleChange} required />
           
-          {/* Changed Brand to Input with datalist for custom entry */}
           <div className="relative">
             <Input 
               label="品牌" 
@@ -145,10 +140,38 @@ const SalesForm: React.FC<SalesFormProps> = ({ onSave, onCancel }) => {
       <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-800 mb-4 border-l-4 border-green-500 pl-3">價格資訊</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Input label="零售車價" name="retailPrice" type="number" value={formData.retailPrice} onChange={handleChange} />
-          <Input label="車採購價" name="purchasePrice" type="number" value={formData.purchasePrice} onChange={handleChange} />
-          <Input label="出口價 (走流水)" name="exportPrice" type="number" value={formData.exportPrice} onChange={handleChange} />
-          <Input label="已付訂金" name="deposit" type="number" value={formData.deposit} onChange={handleChange} />
+          <PriceInput 
+            label="零售車價" 
+            amountName="retailPrice" 
+            amountValue={formData.retailPrice} 
+            currencyName="retailPriceCurrency"
+            currencyValue={formData.retailPriceCurrency}
+            onChange={handleChange}
+          />
+          <PriceInput 
+            label="車採購價" 
+            amountName="purchasePrice" 
+            amountValue={formData.purchasePrice} 
+            currencyName="purchasePriceCurrency"
+            currencyValue={formData.purchasePriceCurrency}
+            onChange={handleChange}
+          />
+          <PriceInput 
+            label="出口價 (走流水)" 
+            amountName="exportPrice" 
+            amountValue={formData.exportPrice} 
+            currencyName="exportPriceCurrency"
+            currencyValue={formData.exportPriceCurrency}
+            onChange={handleChange}
+          />
+          <PriceInput 
+            label="已付訂金" 
+            amountName="deposit" 
+            amountValue={formData.deposit} 
+            currencyName="depositCurrency"
+            currencyValue={formData.depositCurrency}
+            onChange={handleChange}
+          />
         </div>
       </div>
 
@@ -235,6 +258,14 @@ const SalesForm: React.FC<SalesFormProps> = ({ onSave, onCancel }) => {
             )}
           </div>
        </div>
+
+      {/* Section 6: Issuer Info (Last Section) */}
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 className="text-lg font-semibold text-gray-800 mb-4 border-l-4 border-gray-500 pl-3">經手人資料</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Input label="開單者" name="issuer" value={formData.issuer} onChange={handleChange} placeholder="請輸入開單同事姓名" />
+        </div>
+      </div>
 
       {/* Sticky Footer Actions */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t p-4 shadow-lg z-10 md:pl-64">

@@ -17,6 +17,12 @@ export enum IDType {
   RESIDENCY_PERMIT = '居住證'
 }
 
+export enum Currency {
+  MOP = 'MOP',
+  HKD = 'HKD',
+  RMB = 'RMB'
+}
+
 export interface SalesRecord {
   id: string;
   createdAt: number;
@@ -49,10 +55,19 @@ export interface SalesRecord {
 
   // Status & Price
   condition: CarCondition;
+  
   retailPrice: number;
+  retailPriceCurrency: Currency;
+  
   purchasePrice: number;
+  purchasePriceCurrency: Currency;
+  
   exportPrice: number; // 車輛走匯款出口價
+  exportPriceCurrency: Currency;
+  
   deposit: number; // 已付訂金
+  depositCurrency: Currency;
+  
   plateNumber: string;
 
   // Buyer Info
@@ -64,6 +79,9 @@ export interface SalesRecord {
   address: string;
   mobile: string;
   chinaMobile: string;
+
+  // Administrative
+  issuer: string; // 開單者
 
   // Media
   photos: string[]; // Base64 strings or URLs
